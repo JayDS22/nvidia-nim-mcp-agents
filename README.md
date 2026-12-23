@@ -23,37 +23,30 @@ This PoC demonstrates that pattern with realistic mock data (60 wafer lots × 8 
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Streamlit UI  (chat + yield dashboard + agent trace)       │
-└─────────────────────────────────────────────────────────────┘
-                          │
-                          ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Supervisor  (routes to specialized agents)                 │
-│  ┌──────────────┬──────────────┬──────────────┬───────────┐│
-│  │ Yield        │ BOM          │ Root Cause   │ Recommend ││
-│  │ Analyst      │ Verifier     │ Analyst      │ Agent     ││
-│  └──────────────┴──────────────┴──────────────┴───────────┘│
-└─────────────────────────────────────────────────────────────┘
-                          │  (MCP protocol)
-                          ▼
-┌─────────────────────────────────────────────────────────────┐
-│  MCP Server (FastMCP, 12 tools across 3 namespaces)         │
-│  ┌────────────────┬────────────────┬────────────────────┐  │
-│  │ PLM (4 tools)  │ MES (4 tools)  │ ERP (4 tools)      │  │
-│  │  get_bom       │  get_yield     │  get_supplier      │  │
-│  │  cad_metadata  │  process_steps │  check_inventory   │  │
-│  │  suppliers_for │  defect_patts  │  critical_risk     │  │
-│  │  designs_using │  lots_for_dsgn │  category_alts     │  │
-│  └────────────────┴────────────────┴────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                          │
-                          ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Mock data (seeded, deterministic)                          │
-│  wafer_lots.db · bom.json · suppliers.json                  │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    ui["Streamlit UI<br/>chat + yield dashboard + agent trace"]
+
+    ui --> sup["Supervisor<br/>routes to specialized agents"]
+
+    subgraph sup ["Supervisor"]
+        direction LR
+        a1[Yield Analyst]
+        a2[BOM Verifier]
+        a3[Root Cause Analyst]
+        a4[Recommend Agent]
+    end
+
+    sup -.MCP protocol.-> mcp["MCP Server (FastMCP)<br/>12 tools across 3 namespaces"]
+
+    subgraph mcp ["MCP Server"]
+        direction LR
+        plm["PLM (4 tools)<br/>get_bom · cad_metadata<br/>suppliers_for · designs_using"]
+        mes["MES (4 tools)<br/>get_yield · process_steps<br/>defect_patts · lots_for_dsgn"]
+        erp["ERP (4 tools)<br/>get_supplier · check_inventory<br/>critical_risk · category_alts"]
+    end
+
+    mcp --> data["Mock data (seeded, deterministic)<br/>wafer_lots.db · bom.json · suppliers.json"]
 ```
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the deeper technical writeup.
